@@ -17,7 +17,7 @@ const CREATOR_CONFIG = {
   email: 'pankajagrawal5522@gmail.com',
   linkedinUrl: 'https://www.linkedin.com/in/pankaj-agrawal-b3727b28b/',
   youtubeUrl: 'https://www.youtube.com/@pankajnittrichy',
-  buyMeACoffeeUrl: 'https://www.buymeacoffee.com/pankajagrawal'
+  buyMeACoffeeUrl: 'https://www.buymeacoffee.com/<your-slug>'
 };
 
 const SAMPLE_HANDLES = {
