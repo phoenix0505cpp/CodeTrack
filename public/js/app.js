@@ -23,8 +23,8 @@ const CREATOR_CONFIG = {
 const SAMPLE_HANDLES = {
   codeforces: 'tourist',
   leetcode: 'neal_wu',
-  codechef: 'gennady.korotkevich',
-  atcoder: 'tourist'
+  codechef: 'ksun48',
+  atcoder: 'ecnerwala'
 };
 
 const state = {
@@ -1242,3 +1242,28 @@ async function init() {
 }
 
 init();
+
+
+function applySampleHandles() {
+  const sample = {
+    codeforces: 'tourist',
+    leetcode: 'neal_wu',
+    codechef: 'ksun48',
+    atcoder: 'ecnerwala'
+  };
+  state.handles = { ...sample };
+  for (const [k, v] of Object.entries(sample)) {
+    const el = document.querySelector(`#input-handle-${k}, [name="${k}"], [data-platform="${k}"]`);
+    if (el) el.value = v;
+  }
+  if (typeof syncHandleInputsFromState === "function") syncHandleInputsFromState();
+  if (typeof loadProfiles === "function") loadProfiles();
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("#btn-demo-handles, [data-action="sample-handles"]") ||
+    Array.from(document.querySelectorAll("button")).find((b) => b.contains(e.target) && /samples*handle/i.test(b.textContent || ""));
+  if (btn) {
+    e.preventDefault();
+    applySampleHandles();
+  }
+});
