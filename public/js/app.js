@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { renderRatingChart } from './chart.js';
+import { renderActivityHeatmap, renderRatingChart, renderSolvedDonutChart } from './chart.js';
 import {
   PLATFORM_META,
   escapeHtml,
@@ -11,6 +11,12 @@ import {
 
 const STORAGE_THEME_KEY = 'codetrack.theme';
 const STORAGE_HANDLES_KEY = 'codetrack.handles';
+
+const CREATOR_CONFIG = {
+  name: 'Pankaj Agrawal',
+  email: '114124071@nitt.edu',
+  buyMeACoffeeUrl: 'https://www.buymeacoffee.com/pankajagrawal'
+};
 
 const SAMPLE_HANDLES = {
   codeforces: 'tourist',
@@ -36,11 +42,22 @@ const state = {
   },
   profilesData: null,
   chartVisiblePlatforms: new Set(['codeforces', 'leetcode', 'codechef', 'atcoder']),
+  chartRange: 'all',
+  highlightedPlatform: null,
   bookmarks: {
     contests: [],
     problems: []
   },
-  problemStatusFilter: 'all'
+  problemStatusFilter: 'all',
+  coffeeSelection: {
+    cups: 1,
+    amount: 3
+  },
+  stopwatch: {
+    running: false,
+    elapsedSec: 0,
+    timerId: null
+  }
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -55,6 +72,28 @@ function showToast(message, type = 'info') {
   setTimeout(() => {
     toast.remove();
   }, 3200);
+}
+
+function animateNumber(el, targetValue) {
+  if (targetValue === null || targetValue === undefined || Number.isNaN(Number(targetValue))) {
+    el.textContent = '—';
+    return;
+  }
+  const end = Number(targetValue);
+  const start = 0;
+  const duration = 420;
+  const startTime = performance.now();
+
+  const frame = (now) => {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(start + (end - start) * eased);
+    el.textContent = formatNumber(current);
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    }
+  };
+  requestAnimationFrame(frame);
 }
 
 // Theme management
@@ -82,7 +121,7 @@ function switchView(viewName) {
   });
 }
 
-// Live countdown ticker (updates every 1 second without re-rendering cards)
+// Live countdown ticker + live progress bars
 function startCountdownTicker() {
   const tick = () => {
     const now = Date.now();
@@ -95,12 +134,19 @@ function startCountdownTicker() {
         el.textContent = formatCountdown(targetMs, now);
       }
     });
+
+    $$('[data-live-progress]').forEach((bar) => {
+      const start = Number(bar.dataset.startMs);
+      const end = Number(bar.dataset.endMs);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+      const pct = Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100));
+      bar.style.width = `${pct.toFixed(1)}%`;
+    });
   };
   tick();
   setInterval(tick, 1000);
 }
 
-// Badges in header
 function updateNavBadges() {
   $('#nav-contests-badge').textContent = String(state.contests.length);
   const totalSaved = state.bookmarks.contests.length + state.bookmarks.problems.length;
@@ -109,6 +155,36 @@ function updateNavBadges() {
 
 function isContestBookmarked(contestId) {
   return state.bookmarks.contests.some((c) => c.id === contestId);
+}
+
+function downloadContestIcs(contest) {
+  const toIcsDate = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//CodeTrack//Contest Calendar//EN',
+    'BEGIN:VEVENT',
+    `UID:${contest.id}@codetrack.local`,
+    `DTSTAMP:${toIcsDate(Date.now())}`,
+    `DTSTART:${toIcsDate(contest.startTimeMs)}`,
+    `DTEND:${toIcsDate(contest.endTimeMs)}`,
+    `SUMMARY:[${(PLATFORM_META[contest.platform]?.name || contest.platform).toUpperCase()}] ${contest.name}`,
+    `DESCRIPTION:Contest link: ${contest.url}`,
+    `URL:${contest.url}`,
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ];
+
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${contest.id}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('Downloaded calendar invite (.ics)', 'success');
 }
 
 // Render Contests View + Dashboard Mini-Feed
@@ -140,6 +216,10 @@ function createContestCardHtml(contest) {
   const isLive = contest.status === 'live';
   const targetMs = isLive ? contest.endTimeMs : contest.startTimeMs;
   const countdownLabel = isLive ? 'Ends in' : 'Starts in';
+  const now = Date.now();
+  const livePct = isLive
+    ? Math.min(100, Math.max(0, ((now - contest.startTimeMs) / Math.max(1, contest.endTimeMs - contest.startTimeMs)) * 100))
+    : 0;
 
   return `
     <article class="card contest-card ${isLive ? 'is-live' : ''}">
@@ -176,6 +256,11 @@ function createContestCardHtml(contest) {
             ${formatCountdown(targetMs)}
           </span>
         </div>
+        ${
+          isLive
+            ? `<div class="live-progress-track"><div class="live-progress-bar" data-live-progress="1" data-start-ms="${contest.startTimeMs}" data-end-ms="${contest.endTimeMs}" style="width:${livePct.toFixed(1)}%;"></div></div>`
+            : ''
+        }
 
         <div class="contest-actions" style="margin-top: 0.75rem;">
           <button
@@ -186,9 +271,14 @@ function createContestCardHtml(contest) {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="${bookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             <span>${bookmarked ? 'Saved' : 'Bookmark'}</span>
           </button>
-          <a href="${escapeHtml(contest.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
-            Open &nearr;
-          </a>
+          <div class="contest-actions-right">
+            <button type="button" class="btn btn-ghost btn-sm" data-download-ics="${escapeHtml(contest.id)}" title="Download .ics calendar invite">
+              + .ics
+            </button>
+            <a href="${escapeHtml(contest.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+              Open &nearr;
+            </a>
+          </div>
         </div>
       </div>
     </article>
@@ -233,7 +323,6 @@ function renderContests() {
     upcomingGrid.innerHTML = upcoming.map(createContestCardHtml).join('');
   }
 
-  // Also update dashboard mini feed
   const miniFeed = $('#dashboard-upcoming-mini');
   const nextThree = state.contests.slice(0, 4);
   if (nextThree.length === 0) {
@@ -261,6 +350,12 @@ function renderContests() {
   }
 }
 
+function syncLegendPills() {
+  $$('#chart-platform-toggles .legend-pill').forEach((pill) => {
+    pill.classList.toggle('active', state.chartVisiblePlatforms.has(pill.dataset.platform));
+  });
+}
+
 // Render Dashboard Profiles
 function renderDashboard() {
   const data = state.profilesData;
@@ -278,12 +373,12 @@ function renderDashboard() {
     $('#kpi-total-contests').textContent = `${state.bookmarks.contests.length}`;
     $('#kpi-contests-meta').textContent = `${state.bookmarks.contests.length} bookmarked contests`;
   } else {
-    $('#kpi-total-solved').textContent = formatNumber(summary.totalProblemsSolved);
+    animateNumber($('#kpi-total-solved'), summary.totalProblemsSolved);
     $('#kpi-solved-meta').textContent = `Across ${summary.connectedCount} connected platform${summary.connectedCount > 1 ? 's' : ''}`;
 
     if (summary.highestCurrentRating) {
       const m = PLATFORM_META[summary.highestCurrentRating.platform];
-      $('#kpi-current-rating').textContent = formatNumber(summary.highestCurrentRating.rating);
+      animateNumber($('#kpi-current-rating'), summary.highestCurrentRating.rating);
       $('#kpi-current-meta').textContent = `Highest on ${m?.name || summary.highestCurrentRating.platform}`;
     } else {
       $('#kpi-current-rating').textContent = '—';
@@ -292,14 +387,14 @@ function renderDashboard() {
 
     if (summary.highestPeakRating) {
       const m = PLATFORM_META[summary.highestPeakRating.platform];
-      $('#kpi-peak-rating').textContent = formatNumber(summary.highestPeakRating.rating);
+      animateNumber($('#kpi-peak-rating'), summary.highestPeakRating.rating);
       $('#kpi-peak-meta').textContent = `Peak on ${m?.name || summary.highestPeakRating.platform}`;
     } else {
       $('#kpi-peak-rating').textContent = '—';
       $('#kpi-peak-meta').textContent = 'Across linked platforms';
     }
 
-    $('#kpi-total-contests').textContent = `${formatNumber(summary.totalContests)}`;
+    animateNumber($('#kpi-total-contests'), summary.totalContests);
     $('#kpi-contests-meta').textContent = `${state.bookmarks.contests.length} bookmarked • ${state.bookmarks.problems.length} saved problems`;
   }
 
@@ -307,10 +402,15 @@ function renderDashboard() {
     ? `Synced ${new Date(data.fetchedAt).toLocaleTimeString()}`
     : '';
 
-  // Rating progression chart
-  renderRatingChart($('#rating-chart-container'), profiles, state.chartVisiblePlatforms);
+  renderRatingChart(
+    $('#rating-chart-container'),
+    profiles,
+    state.chartVisiblePlatforms,
+    state.chartRange
+  );
+  renderActivityHeatmap($('#activity-heatmap-container'), profiles, state.bookmarks);
+  renderSolvedDonutChart($('#solved-donut-container'), profiles);
 
-  // Solved breakdown
   const breakdownEl = $('#solved-breakdown');
   const solvedPlatforms = Object.entries(profiles).filter(
     ([, p]) => typeof p.problemsSolved === 'number' && p.problemsSolved > 0
@@ -339,7 +439,6 @@ function renderDashboard() {
       })
       .join('');
 
-    // Aggregate Easy / Medium / Hard if available (Codeforces + LeetCode)
     let easy = 0;
     let medium = 0;
     let hard = 0;
@@ -365,7 +464,6 @@ function renderDashboard() {
     breakdownEl.innerHTML = rowsHtml + diffHtml;
   }
 
-  // Per-platform cards
   const cardsGrid = $('#platform-cards-grid');
   cardsGrid.innerHTML = ['codeforces', 'leetcode', 'codechef', 'atcoder']
     .map((platform) => {
@@ -373,10 +471,11 @@ function renderDashboard() {
       const profile = profiles[platform];
       const err = errors[platform];
       const configuredHandle = state.handles[platform];
+      const isHighlighted = state.highlightedPlatform === platform;
 
       if (profile) {
         return `
-          <article class="card platform-card">
+          <article class="card platform-card ${isHighlighted ? 'is-highlighted' : ''}" data-focus-platform="${platform}">
             <div class="platform-card-head">
               <span class="platform-pill ${platform}">
                 <span class="dot dot-${platform}"></span>${meta.name}
@@ -442,7 +541,6 @@ function renderDashboard() {
     })
     .join('');
 
-  // Extra Codeforces insights (Top tags & recent AC)
   const cf = profiles.codeforces;
   const insightsRow = $('#extra-insights-row');
   if (cf && (cf.topTags?.length || cf.recentActivity?.length)) {
@@ -472,7 +570,6 @@ function renderDashboard() {
 function renderBookmarks() {
   updateNavBadges();
 
-  // Problems list
   const problems = state.bookmarks.problems.filter((p) => {
     if (state.problemStatusFilter !== 'all' && p.status !== state.problemStatusFilter) return false;
     return true;
@@ -516,9 +613,12 @@ function renderBookmarks() {
             ${prob.notes ? `<p class="problem-notes">${escapeHtml(prob.notes)}</p>` : ''}
             <div class="problem-item-footer">
               <div class="problem-badges">${tagsHtml}</div>
-              <button type="button" class="btn btn-ghost btn-sm" data-delete-problem="${escapeHtml(prob.id)}" style="color:var(--danger);">
-                Remove
-              </button>
+              <div style="display:flex;gap:0.3rem;">
+                <button type="button" class="btn btn-ghost btn-sm" data-edit-problem="${escapeHtml(prob.id)}">Edit</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-delete-problem="${escapeHtml(prob.id)}" style="color:var(--danger);">
+                  Remove
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -526,7 +626,6 @@ function renderBookmarks() {
       .join('');
   }
 
-  // Bookmarked contests list
   const contests = state.bookmarks.contests;
   $('#bookmarked-contests-summary').textContent = `${contests.length} bookmarked contest${contests.length === 1 ? '' : 's'}`;
   const contestsListEl = $('#bookmarked-contests-list');
@@ -670,9 +769,128 @@ async function toggleContestBookmark(contestId) {
   }
 }
 
+// Command Palette
+const COMMAND_ITEMS = [
+  { label: 'Go to Unified Dashboard', hint: 'View', action: () => switchView('dashboard') },
+  { label: 'Go to Contest Calendar', hint: 'View', action: () => switchView('contests') },
+  { label: 'Go to Bookmarks & Practice', hint: 'View', action: () => switchView('bookmarks') },
+  { label: 'Load Sample CP Handles (tourist / neal_wu)', hint: 'Action', action: () => $('#btn-demo-handles').click() },
+  { label: 'Toggle Dark / Light Theme', hint: 'Theme', action: () => toggleTheme() },
+  { label: 'Jump to Contact & Buy Me a Coffee', hint: 'Support', action: () => $('#creator-support-section').scrollIntoView({ behavior: 'smooth' }) }
+];
+
+function openCommandPalette() {
+  const modal = $('#command-modal');
+  const input = $('#command-search-input');
+  modal.classList.remove('hidden');
+  input.value = '';
+  renderCommandResults('');
+  setTimeout(() => input.focus(), 20);
+}
+
+function closeCommandPalette() {
+  $('#command-modal').classList.add('hidden');
+}
+
+function renderCommandResults(query) {
+  const q = query.trim().toLowerCase();
+  const matches = COMMAND_ITEMS.filter((c) => !q || c.label.toLowerCase().includes(q));
+  const container = $('#command-results');
+  container.innerHTML = matches
+    .map(
+      (item, idx) => `
+      <button type="button" class="command-item" data-cmd-idx="${idx}">
+        <span>${escapeHtml(item.label)}</span>
+        <span class="badge badge-subtle">${escapeHtml(item.hint)}</span>
+      </button>
+    `
+    )
+    .join('');
+
+  container.querySelectorAll('.command-item').forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      matches[idx].action();
+      closeCommandPalette();
+    });
+  });
+}
+
+// Practice Stopwatch
+function updateStopwatchDisplay() {
+  const mins = String(Math.floor(state.stopwatch.elapsedSec / 60)).padStart(2, '0');
+  const secs = String(state.stopwatch.elapsedSec % 60).padStart(2, '0');
+  $('#stopwatch-display').textContent = `${mins}:${secs}`;
+}
+
+function toggleStopwatch() {
+  const btn = $('#btn-stopwatch-toggle');
+  if (state.stopwatch.running) {
+    clearInterval(state.stopwatch.timerId);
+    state.stopwatch.running = false;
+    btn.textContent = 'Start';
+  } else {
+    state.stopwatch.running = true;
+    btn.textContent = 'Pause';
+    state.stopwatch.timerId = setInterval(() => {
+      state.stopwatch.elapsedSec += 1;
+      updateStopwatchDisplay();
+    }, 1000);
+  }
+}
+
+function resetStopwatch() {
+  clearInterval(state.stopwatch.timerId);
+  state.stopwatch.running = false;
+  state.stopwatch.elapsedSec = 0;
+  $('#btn-stopwatch-toggle').textContent = 'Start';
+  updateStopwatchDisplay();
+}
+
+// Problem Edit Modal
+function openEditProblemModal(prob) {
+  $('#edit-problem-id').value = prob.id;
+  $('#edit-problem-title').value = prob.title || '';
+  $('#edit-problem-platform').value = prob.platform || 'leetcode';
+  $('#edit-problem-url').value = prob.url || '';
+  $('#edit-problem-difficulty').value = prob.difficulty || 'Medium';
+  $('#edit-problem-tags').value = (prob.tags || []).join(', ');
+  $('#edit-problem-status').value = prob.status || 'todo';
+  $('#edit-problem-notes').value = prob.notes || '';
+  $('#problem-edit-modal').classList.remove('hidden');
+}
+
+function closeEditProblemModal() {
+  $('#problem-edit-modal').classList.add('hidden');
+}
+
 // Event Bindings
 function bindEvents() {
   $('#btn-theme-toggle').addEventListener('click', toggleTheme);
+  $('#btn-command-palette').addEventListener('click', openCommandPalette);
+  $('#btn-close-command').addEventListener('click', closeCommandPalette);
+  $('#command-search-input').addEventListener('input', (e) => renderCommandResults(e.target.value));
+  $('#command-modal').addEventListener('click', (e) => {
+    if (e.target === $('#command-modal')) closeCommandPalette();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if (e.key === '/' && !isTyping) {
+      e.preventDefault();
+      openCommandPalette();
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openCommandPalette();
+    } else if (e.key === 'Escape') {
+      closeCommandPalette();
+      closeEditProblemModal();
+    }
+  });
+
+  $('#btn-jump-coffee').addEventListener('click', () => {
+    $('#creator-support-section').scrollIntoView({ behavior: 'smooth' });
+  });
 
   $$('.nav-tab').forEach((tab) => {
     tab.addEventListener('click', () => switchView(tab.dataset.view));
@@ -700,24 +918,34 @@ function bindEvents() {
     loadProfiles({ refresh: false });
   });
 
-  // Chart platform toggles
+  // Chart range & platform toggles
+  $$('#chart-range-toggles .range-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      $$('#chart-range-toggles .range-pill').forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      state.chartRange = pill.dataset.range;
+      renderRatingChart(
+        $('#rating-chart-container'),
+        state.profilesData?.profiles || {},
+        state.chartVisiblePlatforms,
+        state.chartRange
+      );
+    });
+  });
+
   $$('#chart-platform-toggles .legend-pill').forEach((pill) => {
     pill.addEventListener('click', () => {
       const p = pill.dataset.platform;
       if (state.chartVisiblePlatforms.has(p)) {
         if (state.chartVisiblePlatforms.size > 1) {
           state.chartVisiblePlatforms.delete(p);
-          pill.classList.remove('active');
         }
       } else {
         state.chartVisiblePlatforms.add(p);
-        pill.classList.add('active');
       }
-      renderRatingChart(
-        $('#rating-chart-container'),
-        state.profilesData?.profiles || {},
-        state.chartVisiblePlatforms
-      );
+      state.highlightedPlatform = null;
+      syncLegendPills();
+      renderDashboard();
     });
   });
 
@@ -745,8 +973,30 @@ function bindEvents() {
     renderContests();
   });
 
-  // Delegated click handlers for Contests & Bookmarks
+  // Delegated click handlers
   document.addEventListener('click', async (e) => {
+    const focusCard = e.target.closest('[data-focus-platform]');
+    if (focusCard && !e.target.closest('a')) {
+      const p = focusCard.dataset.focusPlatform;
+      if (state.highlightedPlatform === p) {
+        state.highlightedPlatform = null;
+        state.chartVisiblePlatforms = new Set(['codeforces', 'leetcode', 'codechef', 'atcoder']);
+      } else {
+        state.highlightedPlatform = p;
+        state.chartVisiblePlatforms = new Set([p]);
+      }
+      syncLegendPills();
+      renderDashboard();
+      return;
+    }
+
+    const icsBtn = e.target.closest('[data-download-ics]');
+    if (icsBtn) {
+      const contest = state.contests.find((c) => c.id === icsBtn.dataset.downloadIcs);
+      if (contest) downloadContestIcs(contest);
+      return;
+    }
+
     const bookmarkBtn = e.target.closest('[data-toggle-contest-bookmark]');
     if (bookmarkBtn) {
       await toggleContestBookmark(bookmarkBtn.dataset.toggleContestBookmark);
@@ -756,6 +1006,13 @@ function bindEvents() {
     const removeContestBtn = e.target.closest('[data-remove-contest-bookmark]');
     if (removeContestBtn) {
       await toggleContestBookmark(removeContestBtn.dataset.removeContestBookmark);
+      return;
+    }
+
+    const editProbBtn = e.target.closest('[data-edit-problem]');
+    if (editProbBtn) {
+      const prob = state.bookmarks.problems.find((p) => p.id === editProbBtn.dataset.editProblem);
+      if (prob) openEditProblemModal(prob);
       return;
     }
 
@@ -791,7 +1048,10 @@ function bindEvents() {
     }
   });
 
-  // Problem form toggle & submission
+  // Stopwatch & Problem forms
+  $('#btn-stopwatch-toggle').addEventListener('click', toggleStopwatch);
+  $('#btn-stopwatch-reset').addEventListener('click', resetStopwatch);
+
   const problemForm = $('#add-problem-form');
   $('#btn-toggle-problem-form').addEventListener('click', () => {
     problemForm.classList.toggle('hidden');
@@ -827,6 +1087,37 @@ function bindEvents() {
     }
   });
 
+  $('#btn-close-edit-modal').addEventListener('click', closeEditProblemModal);
+  $('#btn-cancel-edit-modal').addEventListener('click', closeEditProblemModal);
+  $('#problem-edit-modal').addEventListener('click', (e) => {
+    if (e.target === $('#problem-edit-modal')) closeEditProblemModal();
+  });
+
+  $('#edit-problem-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('#edit-problem-id').value;
+    const patch = {
+      title: $('#edit-problem-title').value,
+      platform: $('#edit-problem-platform').value,
+      url: $('#edit-problem-url').value,
+      difficulty: $('#edit-problem-difficulty').value,
+      tags: $('#edit-problem-tags').value,
+      status: $('#edit-problem-status').value,
+      notes: $('#edit-problem-notes').value
+    };
+    try {
+      const res = await api.updateProblem(id, patch);
+      const target = state.bookmarks.problems.find((p) => p.id === id);
+      if (target) Object.assign(target, res.item);
+      closeEditProblemModal();
+      renderBookmarks();
+      renderDashboard();
+      showToast('Problem updated', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
   $$('[data-problem-status]').forEach((btn) => {
     btn.addEventListener('click', () => {
       $$('[data-problem-status]').forEach((b) => b.classList.remove('active'));
@@ -834,6 +1125,54 @@ function bindEvents() {
       state.problemStatusFilter = btn.dataset.problemStatus;
       renderBookmarks();
     });
+  });
+
+  // Creator Contact & Buy Me a Coffee interactions
+  $('#btn-copy-email').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(CREATOR_CONFIG.email);
+      showToast(`Copied ${CREATOR_CONFIG.email} to clipboard`, 'success');
+    } catch {
+      showToast(`Contact email: ${CREATOR_CONFIG.email}`, 'info');
+    }
+  });
+
+  $('#btn-toggle-contact-form').addEventListener('click', () => {
+    $('#quick-contact-form').classList.toggle('hidden');
+  });
+
+  $('#quick-contact-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const sender = $('#contact-sender-name').value.trim();
+    const subject = $('#contact-subject').value.trim();
+    const msg = $('#contact-message').value.trim();
+    const mailto = `mailto:${encodeURIComponent(CREATOR_CONFIG.email)}?subject=${encodeURIComponent(`[CodeTrack] ${subject}`)}&body=${encodeURIComponent(`Hi ${CREATOR_CONFIG.name},\n\n${msg}\n\n— ${sender}`)}`;
+    window.location.href = mailto;
+    showToast('Opening your email client...', 'success');
+  });
+
+  $$('#coffee-tiers .coffee-tier').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $$('#coffee-tiers .coffee-tier').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.coffeeSelection = {
+        cups: Number(btn.dataset.cups),
+        amount: Number(btn.dataset.amount)
+      };
+      const cups = state.coffeeSelection.cups;
+      $('#coffee-summary-text').innerHTML =
+        `Selected: <strong>${cups} coffee${cups > 1 ? 's' : ''} ($${state.coffeeSelection.amount})</strong> for ${escapeHtml(CREATOR_CONFIG.name)}`;
+    });
+  });
+
+  $('#btn-support-coffee').addEventListener('click', () => {
+    const note = ($('#coffee-supporter-note')?.value || '').trim();
+    const { cups, amount } = state.coffeeSelection;
+    showToast(
+      `Thanks for choosing ${cups} coffee${cups > 1 ? 's' : ''} ($${amount})${note ? ` — "${note}"` : ''}! Opening Buy Me a Coffee...`,
+      'success'
+    );
+    window.open(CREATOR_CONFIG.buyMeACoffeeUrl, '_blank', 'noopener,noreferrer');
   });
 }
 
@@ -843,7 +1182,6 @@ async function init() {
   bindEvents();
   startCountdownTicker();
 
-  // Restore saved handles (server store -> fallback to localStorage)
   try {
     const localHandles = JSON.parse(localStorage.getItem(STORAGE_HANDLES_KEY) || '{}');
     const serverHandlesRes = await api.getHandles().catch(() => ({ handles: {} }));
@@ -854,7 +1192,7 @@ async function init() {
       atcoder: serverHandlesRes.handles?.atcoder || localHandles.atcoder || ''
     };
   } catch {
-    // Keep empty defaults
+    // Keep defaults
   }
 
   syncHandleInputsFromState();

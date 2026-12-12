@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="/styles/main.css" />
 </head>
 <body>
+  <div class="bg-aurora" aria-hidden="true"></div>
+
   <div class="app-shell">
     <!-- Top Navigation -->
     <header class="topbar">
@@ -23,7 +25,7 @@
           </div>
           <div>
             <span class="brand-name">CodeTrack</span>
-            <span class="brand-tag">CP Aggregator</span>
+            <span class="brand-tag">by Pankaj Agrawal</span>
           </div>
         </div>
 
@@ -45,6 +47,14 @@
         </nav>
 
         <div class="topbar-actions">
+          <button id="btn-command-palette" class="btn btn-ghost btn-sm hide-sm" type="button" title="Quick Command (Press /)">
+            <span>Quick Jump</span>
+            <kbd class="kbd">/</kbd>
+          </button>
+          <button id="btn-jump-coffee" class="btn btn-coffee btn-sm" type="button" title="Support Pankaj Agrawal">
+            <span>☕</span>
+            <span class="hide-sm">Buy Me a Coffee</span>
+          </button>
           <button id="btn-refresh-all" class="btn btn-ghost btn-sm" type="button" title="Refresh live APIs">
             <svg class="icon-spin-target" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             <span class="hide-sm">Sync</span>
@@ -63,7 +73,7 @@
         <div class="section-header">
           <div>
             <h1 id="dashboard-heading" class="page-title">Unified Programmer Dashboard</h1>
-            <p class="page-subtitle">Aggregate ratings, solved counts, and contest progression across your CP handles.</p>
+            <p class="page-subtitle">Aggregate ratings, solved counts, heatmaps, and contest progression across your CP handles.</p>
           </div>
           <div class="header-actions">
             <button id="btn-demo-handles" class="btn btn-outline btn-sm" type="button">Try Sample Handles</button>
@@ -71,7 +81,7 @@
         </div>
 
         <!-- Handle Connection Form -->
-        <form id="handles-form" class="card handles-card">
+        <form id="handles-form" class="card glass-card handles-card">
           <div class="handles-grid">
             <label class="handle-field">
               <span class="handle-label"><span class="dot dot-codeforces"></span>Codeforces</span>
@@ -91,7 +101,7 @@
             </label>
           </div>
           <div class="handles-actions">
-            <button type="submit" id="btn-load-profiles" class="btn btn-primary">
+            <button type="submit" id="btn-load-profiles" class="btn btn-primary btn-glow">
               <span>Aggregate Profiles</span>
             </button>
           </div>
@@ -99,7 +109,7 @@
 
         <!-- Summary KPI Cards -->
         <div class="kpi-grid" id="dashboard-kpis">
-          <div class="card kpi-card">
+          <div class="card kpi-card kpi-glow-indigo">
             <div class="kpi-top">
               <span class="kpi-label">Total Problems Solved</span>
               <span class="kpi-icon kpi-icon-indigo">✓</span>
@@ -107,7 +117,7 @@
             <div class="kpi-value" id="kpi-total-solved">—</div>
             <div class="kpi-meta" id="kpi-solved-meta">Connect handles above to aggregate</div>
           </div>
-          <div class="card kpi-card">
+          <div class="card kpi-card kpi-glow-amber">
             <div class="kpi-top">
               <span class="kpi-label">Highest Current Rating</span>
               <span class="kpi-icon kpi-icon-amber">★</span>
@@ -115,7 +125,7 @@
             <div class="kpi-value" id="kpi-current-rating">—</div>
             <div class="kpi-meta" id="kpi-current-meta">No active rating loaded</div>
           </div>
-          <div class="card kpi-card">
+          <div class="card kpi-card kpi-glow-emerald">
             <div class="kpi-top">
               <span class="kpi-label">All-Time Peak Rating</span>
               <span class="kpi-icon kpi-icon-emerald">▲</span>
@@ -123,7 +133,7 @@
             <div class="kpi-value" id="kpi-peak-rating">—</div>
             <div class="kpi-meta" id="kpi-peak-meta">Across linked platforms</div>
           </div>
-          <div class="card kpi-card">
+          <div class="card kpi-card kpi-glow-purple">
             <div class="kpi-top">
               <span class="kpi-label">Rated Contests &amp; Saved</span>
               <span class="kpi-icon kpi-icon-purple">#</span>
@@ -135,31 +145,52 @@
 
         <!-- Analytics Row: Rating Progression Chart + Side Insights -->
         <div class="analytics-grid">
-          <div class="card chart-card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">Rating Progression</h2>
-                <p class="card-subtitle">Historical rated contest trajectory</p>
+          <div class="side-stack">
+            <div class="card chart-card">
+              <div class="card-header wrap-gap">
+                <div>
+                  <h2 class="card-title">Rating Progression</h2>
+                  <p class="card-subtitle">Smooth spline trajectory with rating tier bands</p>
+                </div>
+                <div class="chart-controls-right">
+                  <div class="range-pills" id="chart-range-toggles">
+                    <button type="button" class="range-pill active" data-range="all">All</button>
+                    <button type="button" class="range-pill" data-range="1y">1Y</button>
+                    <button type="button" class="range-pill" data-range="6m">6M</button>
+                    <button type="button" class="range-pill" data-range="last10">Last 10</button>
+                  </div>
+                  <div class="chart-legend" id="chart-platform-toggles">
+                    <button type="button" class="legend-pill active" data-platform="codeforces"><span class="dot dot-codeforces"></span>CF</button>
+                    <button type="button" class="legend-pill active" data-platform="leetcode"><span class="dot dot-leetcode"></span>LC</button>
+                    <button type="button" class="legend-pill active" data-platform="codechef"><span class="dot dot-codechef"></span>CC</button>
+                    <button type="button" class="legend-pill active" data-platform="atcoder"><span class="dot dot-atcoder"></span>AC</button>
+                  </div>
+                </div>
               </div>
-              <div class="chart-legend" id="chart-platform-toggles">
-                <button type="button" class="legend-pill active" data-platform="codeforces"><span class="dot dot-codeforces"></span>CF</button>
-                <button type="button" class="legend-pill active" data-platform="leetcode"><span class="dot dot-leetcode"></span>LC</button>
-                <button type="button" class="legend-pill active" data-platform="codechef"><span class="dot dot-codechef"></span>CC</button>
-                <button type="button" class="legend-pill active" data-platform="atcoder"><span class="dot dot-atcoder"></span>AC</button>
+              <div class="chart-container" id="rating-chart-container">
+                <div class="empty-state">
+                  <p>Enter at least one competitive programming handle to plot rating progression.</p>
+                </div>
               </div>
             </div>
-            <div class="chart-container" id="rating-chart-container">
-              <div class="empty-state">
-                <p>Enter at least one competitive programming handle to plot rating progression.</p>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">18-Week Activity Heatmap</h2>
+                  <p class="card-subtitle">Contest participation &amp; problem practice cadence</p>
+                </div>
               </div>
+              <div id="activity-heatmap-container"></div>
             </div>
           </div>
 
           <div class="side-stack">
             <div class="card">
               <div class="card-header">
-                <h2 class="card-title">Solved Breakdown</h2>
+                <h2 class="card-title">Solved Distribution</h2>
               </div>
+              <div id="solved-donut-container"></div>
               <div id="solved-breakdown" class="breakdown-list">
                 <div class="empty-state compact">
                   <p>No solved problem metrics yet.</p>
@@ -182,7 +213,7 @@
 
         <!-- Per-Platform Profile Cards -->
         <div class="section-subheader">
-          <h2 class="card-title">Platform Profiles</h2>
+          <h2 class="card-title">Platform Profiles <span class="muted-text" style="font-weight:500;">(click any linked card to highlight in chart)</span></h2>
           <span class="muted-text" id="profiles-last-synced"></span>
         </div>
         <div class="platform-cards-grid" id="platform-cards-grid"></div>
@@ -211,7 +242,7 @@
         <div class="section-header">
           <div>
             <h1 id="contests-heading" class="page-title">Contest Calendar</h1>
-            <p class="page-subtitle">Live and upcoming algorithmic contests with real-time countdowns.</p>
+            <p class="page-subtitle">Live and upcoming algorithmic contests with real-time countdowns and .ics calendar export.</p>
           </div>
           <div class="platform-sync-pills" id="contest-platform-status"></div>
         </div>
@@ -263,7 +294,15 @@
             <h1 id="bookmarks-heading" class="page-title">Saved Problems &amp; Bookmarked Contests</h1>
             <p class="page-subtitle">Persisted locally in your workspace store for structured practice.</p>
           </div>
-          <button id="btn-toggle-problem-form" class="btn btn-primary btn-sm" type="button">+ Save Problem</button>
+          <div class="header-actions" style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+            <div class="stopwatch-widget" id="stopwatch-widget">
+              <span class="stopwatch-label">Focus Timer</span>
+              <span class="stopwatch-display" id="stopwatch-display">00:00</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-stopwatch-toggle">Start</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-stopwatch-reset">Reset</button>
+            </div>
+            <button id="btn-toggle-problem-form" class="btn btn-primary btn-sm" type="button">+ Save Problem</button>
+          </div>
         </div>
 
         <!-- Add Problem Drawer/Card -->
@@ -348,7 +387,160 @@
           </div>
         </div>
       </section>
+
+      <!-- CREATOR PROFILE, CONTACT DETAILS & BUY ME A COFFEE SECTION -->
+      <section id="creator-support-section" class="creator-section" aria-labelledby="creator-heading">
+        <div class="creator-grid">
+          <!-- Creator & Contact Card -->
+          <div class="card glass-card creator-card">
+            <div class="creator-header">
+              <div class="creator-avatar" aria-hidden="true">PA</div>
+              <div>
+                <span class="badge badge-subtle">Built &amp; Maintained By</span>
+                <h2 id="creator-heading" class="creator-name">Pankaj Agrawal</h2>
+                <p class="creator-role">Competitive Programmer &amp; Full-Stack Developer • NIT Trichy</p>
+              </div>
+            </div>
+
+            <p class="creator-bio">
+              Have a feature suggestion, found a contest API edge case, or want to collaborate on competitive programming tools? Reach out directly below.
+            </p>
+
+            <div class="contact-chips">
+              <a href="mailto:114124071@nitt.edu" class="contact-chip" id="creator-email-link">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <span>114124071@nitt.edu</span>
+              </a>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-copy-email">Copy Email</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-contact-form">Send Quick Note</button>
+            </div>
+
+            <form id="quick-contact-form" class="quick-contact-form hidden">
+              <div class="quick-contact-row">
+                <input type="text" id="contact-sender-name" placeholder="Your name" required />
+                <input type="text" id="contact-subject" placeholder="Topic (e.g. Feature Idea)" required />
+              </div>
+              <textarea id="contact-message" rows="2" placeholder="Write a quick message for Pankaj..." required></textarea>
+              <div class="quick-contact-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Open in Mail Client &nearr;</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Interactive Buy Me a Coffee Card -->
+          <div class="card coffee-card">
+            <div class="coffee-head">
+              <div class="coffee-cup-graphic" aria-hidden="true">
+                <svg width="54" height="54" viewBox="0 0 64 64" fill="none">
+                  <path class="steam steam-1" d="M24 18C24 14 28 13 28 9" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+                  <path class="steam steam-2" d="M32 17C32 13 36 12 36 8" stroke="#fb923c" stroke-width="2.5" stroke-linecap="round"/>
+                  <path class="steam steam-3" d="M40 18C40 14 44 13 44 9" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M16 24H46V40C46 47.732 39.732 54 32 54H30C22.268 54 16 47.732 16 40V24Z" fill="url(#coffeeGrad)" stroke="#fbbf24" stroke-width="2.2"/>
+                  <path d="M46 28H50C53.3137 28 56 30.6863 56 34C56 37.3137 53.3137 40 50 40H46" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+                  <rect x="13" y="54" width="38" height="4" rx="2" fill="#f59e0b" fill-opacity="0.45"/>
+                  <defs>
+                    <linearGradient id="coffeeGrad" x1="16" y1="24" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#f59e0b" stop-opacity="0.35"/>
+                      <stop offset="1" stop-color="#b45309" stop-opacity="0.7"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <div>
+                <h2 class="card-title">Buy Me a Coffee</h2>
+                <p class="card-subtitle">Fuel late-night CP contest tracking &amp; open-source updates</p>
+              </div>
+            </div>
+
+            <div class="coffee-tiers" id="coffee-tiers">
+              <button type="button" class="coffee-tier active" data-cups="1" data-amount="3">☕ 1x Espresso ($3)</button>
+              <button type="button" class="coffee-tier" data-cups="3" data-amount="9">⚡ 3x Contest Fuel ($9)</button>
+              <button type="button" class="coffee-tier" data-cups="5" data-amount="15">🚀 5x Grandmaster ($15)</button>
+            </div>
+
+            <div class="coffee-note-row">
+              <input type="text" id="coffee-supporter-note" placeholder="Leave an encouraging note (optional)..." />
+            </div>
+
+            <div class="coffee-footer">
+              <span class="coffee-summary" id="coffee-summary-text">Selected: <strong>1 coffee ($3)</strong> for Pankaj Agrawal</span>
+              <button type="button" class="btn btn-coffee-cta" id="btn-support-coffee">
+                <span>Support with ☕</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
+  </div>
+
+  <!-- Problem Edit Modal -->
+  <div id="problem-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="card modal-card">
+      <div class="card-header">
+        <h2 id="edit-modal-title" class="card-title">Edit Practice Problem</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-edit-modal">✕</button>
+      </div>
+      <form id="edit-problem-form">
+        <input type="hidden" name="id" id="edit-problem-id" />
+        <div class="problem-form-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <label class="form-field">
+            <span>Title *</span>
+            <input type="text" name="title" id="edit-problem-title" required />
+          </label>
+          <label class="form-field">
+            <span>Platform</span>
+            <select name="platform" id="edit-problem-platform">
+              <option value="leetcode">LeetCode</option>
+              <option value="codeforces">Codeforces</option>
+              <option value="codechef">CodeChef</option>
+              <option value="atcoder">AtCoder</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label class="form-field">
+            <span>URL</span>
+            <input type="url" name="url" id="edit-problem-url" />
+          </label>
+          <label class="form-field">
+            <span>Difficulty</span>
+            <input type="text" name="difficulty" id="edit-problem-difficulty" />
+          </label>
+          <label class="form-field">
+            <span>Tags</span>
+            <input type="text" name="tags" id="edit-problem-tags" />
+          </label>
+          <label class="form-field">
+            <span>Status</span>
+            <select name="status" id="edit-problem-status">
+              <option value="todo">Todo</option>
+              <option value="solved">Solved</option>
+              <option value="review">Needs Review</option>
+            </select>
+          </label>
+        </div>
+        <label class="form-field form-field-full">
+          <span>Notes</span>
+          <textarea name="notes" id="edit-problem-notes" rows="3"></textarea>
+        </label>
+        <div class="form-footer" style="gap:0.5rem;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-edit-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Command Palette Modal -->
+  <div id="command-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Quick command palette">
+    <div class="card modal-card command-card">
+      <div class="command-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="command-search-input" placeholder="Jump to view, filter contests, or toggle theme..." autocomplete="off" />
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-command">ESC</button>
+      </div>
+      <div id="command-results" class="command-results"></div>
+    </div>
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
