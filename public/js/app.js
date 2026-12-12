@@ -17,7 +17,8 @@ const CREATOR_CONFIG = {
   email: 'pankajagrawal5522@gmail.com',
   linkedinUrl: 'https://www.linkedin.com/in/pankaj-agrawal-b3727b28b/',
   youtubeUrl: 'https://www.youtube.com/@pankajnittrichy',
-  buyMeACoffeeUrl: 'https://buymeacoffee.com/pankajagrau'
+  buyMeACoffeeUrl: 'https://buymeacoffee.com/pankajagrau',
+  razorpayUrl: 'https://razorpay.me/@pankajagrawal0505'
 };
 
 const SAMPLE_HANDLES = {
@@ -51,9 +52,10 @@ const state = {
     problems: []
   },
   problemStatusFilter: 'all',
+  paymentConfig: null,
   coffeeSelection: {
     cups: 1,
-    amount: 1
+    amount: 99
   },
   stopwatch: {
     running: false,
@@ -1160,9 +1162,9 @@ function bindEvents() {
       b.classList.toggle('active', Number(b.dataset.amount) === amount);
     });
     $('#coffee-summary-text').innerHTML =
-      `Selected: <strong>$${amount} (${cups} coffee${cups > 1 ? 's' : ''})</strong> for ${escapeHtml(CREATOR_CONFIG.name)}`;
-    $('#btn-support-coffee').innerHTML = `<span>Buy Me a Coffee ($${amount})</span>`;
-    $('#coffee-modal-subtitle').textContent = `Amount: $${amount} • ${cups} coffee${cups > 1 ? 's' : ''}`;
+      `Selected: <strong>₹${amount} (${cups} coffee${cups > 1 ? 's' : ''})</strong> for ${escapeHtml(CREATOR_CONFIG.name)}`;
+    $('#btn-support-coffee').innerHTML = `<span>Buy Me a Coffee (₹${amount})</span>`;
+    $('#coffee-modal-subtitle').textContent = `Amount: ₹${amount} • ${cups} coffee${cups > 1 ? 's' : ''}`;
   };
 
   $$('#coffee-tiers .coffee-tier, #coffee-modal-tiers .coffee-tier').forEach((btn) => {
@@ -1189,6 +1191,7 @@ function bindEvents() {
     }
 
     $('#coffee-modal-bmac-link').href = CREATOR_CONFIG.buyMeACoffeeUrl;
+    $('#coffee-modal-razorpay-link').href = CREATOR_CONFIG.razorpayUrl;
     $('#coffee-checkout-modal').classList.remove('hidden');
   });
 
@@ -1200,8 +1203,8 @@ function bindEvents() {
   $('#btn-coffee-email-send').addEventListener('click', () => {
     const note = ($('#coffee-supporter-note')?.value || '').trim();
     const { cups, amount } = state.coffeeSelection;
-    const subject = `[CodeTrack] Buy Me a Coffee ($${amount})`;
-    const body = `Hi ${CREATOR_CONFIG.name},\n\nI'd like to support CodeTrack with $${amount} (${cups} coffee${cups > 1 ? 's' : ''})!${note ? `\n\nNote: ${note}` : ''}\n\nPlease share your preferred UPI / payment link.`;
+    const subject = `[CodeTrack] Buy Me a Coffee (₹${amount})`;
+    const body = `Hi ${CREATOR_CONFIG.name},\n\nI'd like to support CodeTrack with ₹${amount} (${cups} coffee${cups > 1 ? 's' : ''})!${note ? `\n\nNote: ${note}` : ''}\n\nPlease share your preferred UPI / payment link.`;
     window.location.href = `mailto:${encodeURIComponent(CREATOR_CONFIG.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     showToast(`Opening email to ${CREATOR_CONFIG.email}...`, 'info');
   });
@@ -1210,7 +1213,7 @@ function bindEvents() {
     const { amount } = state.coffeeSelection;
     closeCoffeeModal();
     if ($('#coffee-supporter-note')) $('#coffee-supporter-note').value = '';
-    showToast(`Thank you so much for the $${amount} coffee support! ☕`, 'success');
+    showToast(`Thank you so much for the ₹${amount} coffee support! ☕`, 'success');
   });
 }
 
@@ -1219,6 +1222,19 @@ async function init() {
   initTheme();
   bindEvents();
   startCountdownTicker();
+
+  try {
+    state.paymentConfig = await api.getPaymentConfig();
+  } catch {
+    state.paymentConfig = { configured: false };
+  }
+  if (state.paymentConfig?.configured) {
+    const subtext = $('#coffee-razorpay-subtext');
+    if (subtext) subtext.textContent = 'Pay securely via UPI, card, netbanking, or wallet';
+  } else {
+    const subtext = $('#coffee-razorpay-subtext');
+    if (subtext) subtext.textContent = 'Razorpay checkout is awaiting server configuration';
+  }
 
   try {
     localStorage.removeItem(STORAGE_HANDLES_KEY);

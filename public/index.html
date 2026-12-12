@@ -469,9 +469,9 @@
             </div>
 
             <div class="coffee-tiers" id="coffee-tiers">
-              <button type="button" class="coffee-tier active" data-cups="1" data-amount="1">☕ 1x Espresso ($1)</button>
-              <button type="button" class="coffee-tier" data-cups="5" data-amount="5">⚡ 5x Contest Fuel ($5)</button>
-              <button type="button" class="coffee-tier" data-cups="10" data-amount="10">🚀 10x Grandmaster ($10)</button>
+              <button type="button" class="coffee-tier active" data-cups="1" data-amount="99">☕ 1x Espresso (₹99)</button>
+              <button type="button" class="coffee-tier" data-cups="5" data-amount="499">⚡ 5x Contest Fuel (₹499)</button>
+              <button type="button" class="coffee-tier" data-cups="10" data-amount="999">🚀 10x Grandmaster (₹999)</button>
             </div>
 
             <div class="coffee-note-row">
@@ -479,9 +479,9 @@
             </div>
 
             <div class="coffee-footer">
-              <span class="coffee-summary" id="coffee-summary-text">Selected: <strong>$1 (1 coffee)</strong> for Pankaj Agrawal</span>
+              <span class="coffee-summary" id="coffee-summary-text">Selected: <strong>₹99 (1 coffee)</strong> for Pankaj Agrawal</span>
               <button type="button" class="btn btn-coffee-cta" id="btn-support-coffee">
-                <span>Buy Me a Coffee ($1)</span>
+                <span>Buy Me a Coffee (₹99)</span>
               </button>
             </div>
           </div>
@@ -553,21 +553,31 @@
       <div class="card-header">
         <div>
           <h2 id="coffee-modal-title" class="card-title">☕ Send Support to Pankaj Agrawal</h2>
-          <p class="card-subtitle" id="coffee-modal-subtitle">Amount: $1 • 1 coffee</p>
+          <p class="card-subtitle" id="coffee-modal-subtitle">Amount: ₹99 • 1 coffee</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-close-coffee-modal">✕</button>
       </div>
 
       <div class="coffee-modal-body">
         <div class="coffee-modal-amount-pills" id="coffee-modal-tiers">
-          <button type="button" class="coffee-tier active" data-cups="1" data-amount="1">$1</button>
-          <button type="button" class="coffee-tier" data-cups="5" data-amount="5">$5</button>
-          <button type="button" class="coffee-tier" data-cups="10" data-amount="10">$10</button>
+          <button type="button" class="coffee-tier active" data-cups="1" data-amount="99">₹99</button>
+          <button type="button" class="coffee-tier" data-cups="5" data-amount="499">₹499</button>
+          <button type="button" class="coffee-tier" data-cups="10" data-amount="999">₹999</button>
         </div>
 
         <div id="coffee-modal-note-preview" class="coffee-modal-note hidden"></div>
 
         <div class="coffee-payment-options">
+          <div class="coffee-payment-option">
+            <div>
+              <strong>Razorpay</strong>
+              <p class="muted-text" id="coffee-razorpay-subtext" style="margin:0.15rem 0 0;font-size:0.78rem;">Open Pankaj Agrawal's Razorpay payment page</p>
+            </div>
+            <a id="coffee-modal-razorpay-link" href="https://razorpay.me/@pankajagrawal0505" target="_blank" rel="noopener noreferrer" class="btn btn-coffee-cta btn-sm">
+              Open Razorpay &nearr;
+            </a>
+          </div>
+
           <div class="coffee-payment-option">
             <div>
               <strong>Buy Me a Coffee</strong>
@@ -611,6 +621,7 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script type="module" src="/js/app.js"></script>
 </body>
 </html>

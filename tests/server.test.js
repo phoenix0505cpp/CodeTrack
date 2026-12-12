@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 
 import { TtlCache } from '../server/cache.js';
@@ -168,6 +169,40 @@ test('Express API routes handle contests, profiles, and bookmarks', async () => 
   try {
     const health = await fetch(`${baseUrl}/api/health`).then((r) => r.json());
     assert.equal(health.ok, true);
+
+    const previousKeyId = process.env.RAZORPAY_KEY_ID;
+    const previousKeySecret = process.env.RAZORPAY_KEY_SECRET;
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_code_track';
+    process.env.RAZORPAY_KEY_SECRET = 'test_secret';
+    try {
+      const paymentConfig = await fetch(`${baseUrl}/api/payment/config`).then((r) => r.json());
+      assert.equal(paymentConfig.configured, true);
+      assert.equal(paymentConfig.keyId, 'rzp_test_code_track');
+      assert.equal(paymentConfig.currency, 'INR');
+
+      const orderId = 'order_test_123';
+      const paymentId = 'pay_test_123';
+      const signature = crypto
+        .createHmac('sha256', 'test_secret')
+        .update(`${orderId}|${paymentId}`)
+        .digest('hex');
+      const verification = await fetch(`${baseUrl}/api/payment/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          razorpay_order_id: orderId,
+          razorpay_payment_id: paymentId,
+          razorpay_signature: signature
+        })
+      }).then((r) => r.json());
+      assert.equal(verification.verified, true);
+      assert.equal(verification.paymentId, paymentId);
+    } finally {
+      if (previousKeyId === undefined) delete process.env.RAZORPAY_KEY_ID;
+      else process.env.RAZORPAY_KEY_ID = previousKeyId;
+      if (previousKeySecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+      else process.env.RAZORPAY_KEY_SECRET = previousKeySecret;
+    }
 
     const contests = await fetch(`${baseUrl}/api/contests?platform=codeforces`).then((r) => r.json());
     assert.equal(contests.contests.length, 1);

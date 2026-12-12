@@ -33,6 +33,18 @@ Run tests:
 npm test
 ```
 
+## Razorpay Support
+
+Set these environment variables before starting the server:
+
+```bash
+RAZORPAY_KEY_ID=rzp_live_or_test_key_id
+RAZORPAY_KEY_SECRET=your_key_secret
+RAZORPAY_DISPLAY_NAME=CodeTrack
+```
+
+For local development, the test keys can be added to a local `.env` loader or exported in the shell. Never expose `RAZORPAY_KEY_SECRET` in frontend code or public files.
+
 ## API Endpoints
 
 - `GET /api/health` — Server health check
