@@ -1276,7 +1276,7 @@ function applySampleHandles() {
   if (typeof loadProfiles === "function") loadProfiles();
 }
 document.addEventListener("click", (e) => {
-  const btn = e.target.closest("#btn-demo-handles, [data-action="sample-handles"]") ||
+  const btn = e.target.closest("#btn-demo-handles, [data-action='sample-handles']") ||
     Array.from(document.querySelectorAll("button")).find((b) => b.contains(e.target) && /samples*handle/i.test(b.textContent || ""));
   if (btn) {
     e.preventDefault();
