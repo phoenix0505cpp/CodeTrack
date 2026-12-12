@@ -1627,6 +1627,45 @@ html[data-theme='light'] .coffee-tier.active {
   color: var(--text-muted);
 }
 
+.coffee-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.coffee-modal-amount-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.coffee-modal-note {
+  padding: 0.6rem 0.8rem;
+  border-radius: 9px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px dashed rgba(245, 158, 11, 0.4);
+  font-size: 0.83rem;
+  color: var(--text);
+}
+
+.coffee-payment-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.coffee-payment-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
 /* Modals */
 .modal-backdrop {
   position: fixed;

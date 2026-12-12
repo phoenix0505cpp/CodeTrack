@@ -461,9 +461,9 @@
             </div>
 
             <div class="coffee-tiers" id="coffee-tiers">
-              <button type="button" class="coffee-tier active" data-cups="1" data-amount="3">☕ 1x Espresso ($3)</button>
-              <button type="button" class="coffee-tier" data-cups="3" data-amount="9">⚡ 3x Contest Fuel ($9)</button>
-              <button type="button" class="coffee-tier" data-cups="5" data-amount="15">🚀 5x Grandmaster ($15)</button>
+              <button type="button" class="coffee-tier active" data-cups="1" data-amount="1">☕ 1x Espresso ($1)</button>
+              <button type="button" class="coffee-tier" data-cups="5" data-amount="5">⚡ 5x Contest Fuel ($5)</button>
+              <button type="button" class="coffee-tier" data-cups="10" data-amount="10">🚀 10x Grandmaster ($10)</button>
             </div>
 
             <div class="coffee-note-row">
@@ -471,9 +471,9 @@
             </div>
 
             <div class="coffee-footer">
-              <span class="coffee-summary" id="coffee-summary-text">Selected: <strong>1 coffee ($3)</strong> for Pankaj Agrawal</span>
+              <span class="coffee-summary" id="coffee-summary-text">Selected: <strong>$1 (1 coffee)</strong> for Pankaj Agrawal</span>
               <button type="button" class="btn btn-coffee-cta" id="btn-support-coffee">
-                <span>Support with ☕</span>
+                <span>Buy Me a Coffee ($1)</span>
               </button>
             </div>
           </div>
@@ -536,6 +536,56 @@
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Buy Me a Coffee Checkout Modal -->
+  <div id="coffee-checkout-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="coffee-modal-title">
+    <div class="card modal-card coffee-modal-card">
+      <div class="card-header">
+        <div>
+          <h2 id="coffee-modal-title" class="card-title">☕ Send Support to Pankaj Agrawal</h2>
+          <p class="card-subtitle" id="coffee-modal-subtitle">Amount: $1 • 1 coffee</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-coffee-modal">✕</button>
+      </div>
+
+      <div class="coffee-modal-body">
+        <div class="coffee-modal-amount-pills" id="coffee-modal-tiers">
+          <button type="button" class="coffee-tier active" data-cups="1" data-amount="1">$1</button>
+          <button type="button" class="coffee-tier" data-cups="5" data-amount="5">$5</button>
+          <button type="button" class="coffee-tier" data-cups="10" data-amount="10">$10</button>
+        </div>
+
+        <div id="coffee-modal-note-preview" class="coffee-modal-note hidden"></div>
+
+        <div class="coffee-payment-options">
+          <div class="coffee-payment-option">
+            <div>
+              <strong>Buy Me a Coffee</strong>
+              <p class="muted-text" style="margin:0.15rem 0 0;font-size:0.78rem;">Pay securely via card, Apple Pay, or Google Pay</p>
+            </div>
+            <a id="coffee-modal-bmac-link" href="https://www.buymeacoffee.com/pankajagrawal" target="_blank" rel="noopener noreferrer" class="btn btn-coffee-cta btn-sm">
+              Open Buy Me a Coffee &nearr;
+            </a>
+          </div>
+
+          <div class="coffee-payment-option">
+            <div>
+              <strong>Direct UPI / Payment Request</strong>
+              <p class="muted-text" id="coffee-upi-subtext" style="margin:0.15rem 0 0;font-size:0.78rem;">Send via email or request UPI/PayPal details from pankajagrawal5522@gmail.com</p>
+            </div>
+            <button type="button" id="btn-coffee-email-send" class="btn btn-outline btn-sm">
+              Send via Email &nearr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-footer" style="justify-content:space-between;align-items:center;margin-top:1rem;padding-top:0.85rem;border-top:1px solid var(--border);">
+        <span class="muted-text" style="font-size:0.78rem;">Thank you for supporting CodeTrack!</span>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-coffee-confirm-sent">I've Sent Support ✓</button>
+      </div>
     </div>
   </div>
 

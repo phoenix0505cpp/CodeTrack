@@ -53,7 +53,7 @@ const state = {
   problemStatusFilter: 'all',
   coffeeSelection: {
     cups: 1,
-    amount: 3
+    amount: 1
   },
   stopwatch: {
     running: false,
@@ -887,6 +887,7 @@ function bindEvents() {
     } else if (e.key === 'Escape') {
       closeCommandPalette();
       closeEditProblemModal();
+      $('#coffee-checkout-modal')?.classList.add('hidden');
     }
   });
 
@@ -1153,28 +1154,63 @@ function bindEvents() {
     showToast('Opening your email client...', 'success');
   });
 
-  $$('#coffee-tiers .coffee-tier').forEach((btn) => {
+  const updateCoffeeSelection = (cups, amount) => {
+    state.coffeeSelection = { cups, amount };
+    $$('#coffee-tiers .coffee-tier, #coffee-modal-tiers .coffee-tier').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.amount) === amount);
+    });
+    $('#coffee-summary-text').innerHTML =
+      `Selected: <strong>$${amount} (${cups} coffee${cups > 1 ? 's' : ''})</strong> for ${escapeHtml(CREATOR_CONFIG.name)}`;
+    $('#btn-support-coffee').innerHTML = `<span>Buy Me a Coffee ($${amount})</span>`;
+    $('#coffee-modal-subtitle').textContent = `Amount: $${amount} • ${cups} coffee${cups > 1 ? 's' : ''}`;
+  };
+
+  $$('#coffee-tiers .coffee-tier, #coffee-modal-tiers .coffee-tier').forEach((btn) => {
     btn.addEventListener('click', () => {
-      $$('#coffee-tiers .coffee-tier').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.coffeeSelection = {
-        cups: Number(btn.dataset.cups),
-        amount: Number(btn.dataset.amount)
-      };
-      const cups = state.coffeeSelection.cups;
-      $('#coffee-summary-text').innerHTML =
-        `Selected: <strong>${cups} coffee${cups > 1 ? 's' : ''} ($${state.coffeeSelection.amount})</strong> for ${escapeHtml(CREATOR_CONFIG.name)}`;
+      updateCoffeeSelection(Number(btn.dataset.cups), Number(btn.dataset.amount));
     });
   });
+
+  const closeCoffeeModal = () => {
+    $('#coffee-checkout-modal').classList.add('hidden');
+  };
 
   $('#btn-support-coffee').addEventListener('click', () => {
     const note = ($('#coffee-supporter-note')?.value || '').trim();
     const { cups, amount } = state.coffeeSelection;
-    showToast(
-      `Thanks for choosing ${cups} coffee${cups > 1 ? 's' : ''} ($${amount})${note ? ` — "${note}"` : ''}! Opening Buy Me a Coffee...`,
-      'success'
-    );
-    window.open(CREATOR_CONFIG.buyMeACoffeeUrl, '_blank', 'noopener,noreferrer');
+    updateCoffeeSelection(cups, amount);
+
+    const notePreview = $('#coffee-modal-note-preview');
+    if (note) {
+      notePreview.textContent = `Your note: "${note}"`;
+      notePreview.classList.remove('hidden');
+    } else {
+      notePreview.classList.add('hidden');
+    }
+
+    $('#coffee-modal-bmac-link').href = CREATOR_CONFIG.buyMeACoffeeUrl;
+    $('#coffee-checkout-modal').classList.remove('hidden');
+  });
+
+  $('#btn-close-coffee-modal').addEventListener('click', closeCoffeeModal);
+  $('#coffee-checkout-modal').addEventListener('click', (e) => {
+    if (e.target === $('#coffee-checkout-modal')) closeCoffeeModal();
+  });
+
+  $('#btn-coffee-email-send').addEventListener('click', () => {
+    const note = ($('#coffee-supporter-note')?.value || '').trim();
+    const { cups, amount } = state.coffeeSelection;
+    const subject = `[CodeTrack] Buy Me a Coffee ($${amount})`;
+    const body = `Hi ${CREATOR_CONFIG.name},\n\nI'd like to support CodeTrack with $${amount} (${cups} coffee${cups > 1 ? 's' : ''})!${note ? `\n\nNote: ${note}` : ''}\n\nPlease share your preferred UPI / payment link.`;
+    window.location.href = `mailto:${encodeURIComponent(CREATOR_CONFIG.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    showToast(`Opening email to ${CREATOR_CONFIG.email}...`, 'info');
+  });
+
+  $('#btn-coffee-confirm-sent').addEventListener('click', () => {
+    const { amount } = state.coffeeSelection;
+    closeCoffeeModal();
+    if ($('#coffee-supporter-note')) $('#coffee-supporter-note').value = '';
+    showToast(`Thank you so much for the $${amount} coffee support! ☕`, 'success');
   });
 }
 
