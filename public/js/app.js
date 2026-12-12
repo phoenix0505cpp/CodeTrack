@@ -20,7 +20,7 @@ const CREATOR_CONFIG = {
   buyMeACoffeeUrl: 'https://buymeacoffee.com/pankajagrau'
 };
 
-const { codeforces: '', leetcode: '', codechef: '', atcoder: '' } = {
+const SAMPLE_HANDLES = {
   codeforces: 'tourist',
   leetcode: 'neal_wu',
   codechef: 'gennady.korotkevich',
