@@ -20,7 +20,7 @@ const CREATOR_CONFIG = {
   buyMeACoffeeUrl: 'https://buymeacoffee.com/pankajagrau'
 };
 
-const SAMPLE_HANDLES = {
+const { codeforces: '', leetcode: '', codechef: '', atcoder: '' } = {
   codeforces: 'tourist',
   leetcode: 'neal_wu',
   codechef: 'gennady.korotkevich',
@@ -916,7 +916,7 @@ function bindEvents() {
   });
 
   $('#btn-demo-handles').addEventListener('click', () => {
-    state.handles = { ...SAMPLE_HANDLES };
+    state.handles = { ...{ codeforces: '', leetcode: '', codechef: '', atcoder: '' } };
     syncHandleInputsFromState();
     loadProfiles({ refresh: false });
   });
@@ -1221,13 +1221,12 @@ async function init() {
   startCountdownTicker();
 
   try {
-    const localHandles = JSON.parse(localStorage.getItem(STORAGE_HANDLES_KEY) || '{}');
-    const serverHandlesRes = await api.getHandles().catch(() => ({ handles: {} }));
+    localStorage.removeItem(STORAGE_HANDLES_KEY);
     state.handles = {
-      codeforces: serverHandlesRes.handles?.codeforces || localHandles.codeforces || '',
-      leetcode: serverHandlesRes.handles?.leetcode || localHandles.leetcode || '',
-      codechef: serverHandlesRes.handles?.codechef || localHandles.codechef || '',
-      atcoder: serverHandlesRes.handles?.atcoder || localHandles.atcoder || ''
+      codeforces: '',
+      leetcode: '',
+      codechef: '',
+      atcoder: ''
     };
   } catch {
     // Keep defaults
