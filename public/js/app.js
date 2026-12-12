@@ -14,7 +14,9 @@ const STORAGE_HANDLES_KEY = 'codetrack.handles';
 
 const CREATOR_CONFIG = {
   name: 'Pankaj Agrawal',
-  email: '114124071@nitt.edu',
+  email: 'pankajagrawal5522@gmail.com',
+  linkedinUrl: 'https://www.linkedin.com/in/pankaj-agrawal-b3727b28b/',
+  youtubeUrl: 'https://www.youtube.com/@pankajnittrichy',
   buyMeACoffeeUrl: 'https://www.buymeacoffee.com/pankajagrawal'
 };
 
