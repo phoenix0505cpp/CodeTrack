@@ -1,0 +1,25 @@
+{
+  "name": "codetrack-cp-aggregator",
+  "version": "1.0.0",
+  "description": "Full-stack competitive programming contest tracker and profile aggregator inspired by Codolio",
+  "main": "server/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node --use-env-proxy server/index.js",
+    "dev": "node --use-env-proxy --watch server/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "competitive-programming",
+    "codeforces",
+    "leetcode",
+    "codechef",
+    "atcoder",
+    "contest-tracker",
+    "codolio"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
